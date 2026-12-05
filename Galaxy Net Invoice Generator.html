@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Galaxy Net Invoice</title>
+<style>
+:root{--bg:#eef1f5;--fg:#1c2530;--card:#fff;--bd:#d5dbe3;--pri:#21405c;--accent:#0b4fb3;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141a21;--fg:#e6ebf1;--card:#1d252e;--bd:#33404d}}
+:root[data-theme="dark"]{--bg:#141a21;--fg:#e6ebf1;--card:#1d252e;--bd:#33404d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px}
+.wrap{max-width:860px;margin:0 auto;padding:14px}
+.panel{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px;margin-bottom:12px}
+.panel h3{margin:0 0 8px;font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+label{font-size:12px;display:block;margin-bottom:3px;opacity:.8}
+select,input{font:inherit;padding:7px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--card);color:var(--fg);max-width:100%}
+button{font:inherit;padding:8px 14px;border:0;border-radius:6px;background:var(--accent);color:#fff;cursor:pointer}
+button.sec{background:transparent;color:var(--fg);border:1px solid var(--bd)}
+.paper{background:#fff;color:#111;padding:28px;border:1px solid var(--bd);border-radius:4px;font-size:12px;line-height:1.7}
+.hd{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid #222;padding-bottom:14px;margin-bottom:10px}
+.logo{font-weight:900;font-size:34px;color:#0b4fb3;letter-spacing:-1px}
+.logo span{background:#0b4fb3;color:#fff;border-radius:50%;padding:6px 8px;font-size:22px;margin-left:3px}
+.logo small{display:block;font-size:10px;letter-spacing:3px;font-weight:600;margin-top:-4px}
+.co{text-align:right;font-size:11px}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin-top:14px;min-width:560px}
+th{background:#21405c;color:#fff;text-align:left;padding:6px 8px;font-size:11px}
+td{padding:4px 6px}
+td input{width:100%;padding:4px 5px;font-size:12px;background:#fff;color:#111;border-color:#e1e5ea}
+.tot{margin:14px 0 0 auto;width:260px;font-weight:700}
+.tot div{display:flex;justify-content:space-between;padding:3px 0}
+.tot input{width:110px;text-align:right;font-weight:700}
+.due{color:#b3261e}.clear{color:#1b7a3a}
+.x{background:none;color:#b3261e;padding:2px 6px;font-size:16px}
+.noprint{}
+@media print{body{background:#fff}.noprint{display:none!important}.wrap{padding:0;max-width:none}.paper{border:0;padding:0}td input,.tot input{border:0;padding:0}.x{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="panel noprint">
+  <h3>Reseller select করুন</h3>
+  <div class="row">
+    <div><label>Reseller</label><select id="sel"></select></div>
+    <div><label>Total Fund (৳)</label><input id="fund" type="number" min="0" step="0.01" value="2000"></div>
+    <div><label>Invoice No.</label><input id="invno"></div>
+    <button id="print">Print / Save PDF</button>
+  </div>
+  <details style="margin-top:10px"><summary style="cursor:pointer">+ নতুন reseller যোগ করুন</summary>
+    <div class="row" style="margin-top:8px">
+      <input id="n1" placeholder="Network name">
+      <input id="n2" placeholder="Reseller name">
+      <input id="n3" placeholder="Mobile">
+      <input id="n4" placeholder="Email">
+      <input id="n5" placeholder="Address">
+      <button class="sec" id="add">Add</button>
+    </div>
+  </details>
+</div>
+
+<div class="paper" id="paper">
+  <div class="hd">
+    <div class="logo">GALAXY<span>Net</span><small>BASURHAT</small></div>
+    <div class="co">Galaxy Net Basurhat<br>01869697985<br>riyadkhan1684762@gmail.com<br>Companygonj Noakhali<br>www.galaxynetbasurhat.com</div>
+  </div>
+  <div>Invoice Number: <span id="vinv"></span></div>
+  <div>Money Receipt To</div>
+  <div><b id="vnet"></b></div>
+  <div>Reseller Name: <span id="vres"></span></div>
+  <div>Mobile Number: <span id="vmob"></span></div>
+  <div>Email: <span id="vem"></span></div>
+  <div>Address: <span id="vad"></span></div>
+
+  <div class="tw"><table>
+    <thead><tr><th>Transaction Type</th><th>Paid</th><th>Discount</th><th>Refund(-)</th><th>Created On</th><th>Created By</th><th class="noprint"></th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+  <div class="noprint" style="margin-top:8px"><button class="sec" id="addrow">+ Row</button></div>
+
+  <div class="tot">
+    <div><span>Total Fund</span><span id="tf"></span></div>
+    <div><span>Total Payment</span><span id="tp"></span></div>
+    <div><span>Total Discount</span><span id="td"></span></div>
+    <div><span>Total Due</span><span id="tdue"></span></div>
+  </div>
+</div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const DEF=[{net:"Mariya Network",res:"Monnan Vai",mob:"01824882789",em:"test@gmail.com",ad:"Thanar pol er pase"}];
+let list=DEF.slice();
+try{const s=localStorage.getItem("gn_resellers");if(s){const p=JSON.parse(s);if(Array.isArray(p)&&p.length)list=p}}catch(e){}
+function save(){try{localStorage.setItem("gn_resellers",JSON.stringify(list))}catch(e){}}
+function today(){const d=new Date();return String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear()}
+const money=n=>(Number(n)||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+function fillSel(keep){
+  $("sel").innerHTML=list.map((r,i)=>`<option value="${i}">${esc(r.net)} (${esc(r.res)})</option>`).join("");
+  if(keep!=null)$("sel").value=keep;
+}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function showReseller(){
+  const r=list[+$("sel").value]||list[0];
+  $("vnet").textContent=r.net;$("vres").textContent=r.res;$("vmob").textContent=r.mob;$("vem").textContent=r.em;$("vad").textContent=r.ad;
+}
+function addRow(v){
+  v=v||{type:"DebitFund",paid:0,disc:0,ref:0,date:today(),by:"admin"};
+  const tr=document.createElement("tr");
+  tr.innerHTML=`<td><input class="t" value="${esc(v.type)}"></td>
+  <td><input class="p" type="number" step="0.01" value="${v.paid}"></td>
+  <td><input class="d" type="number" step="0.01" value="${v.disc}"></td>
+  <td><input class="r" type="number" step="0.01" value="${v.ref}"></td>
+  <td><input class="c" value="${esc(v.date)}"></td>
+  <td><input class="b" value="${esc(v.by)}"></td>
+  <td class="noprint"><button class="x" title="Remove">×</button></td>`;
+  tr.querySelector(".x").onclick=()=>{tr.remove();calc()};
+  tr.querySelectorAll("input").forEach(i=>i.oninput=calc);
+  $("rows").appendChild(tr);
+}
+function calc(){
+  let p=0,d=0;
+  document.querySelectorAll("#rows tr").forEach(tr=>{p+=+tr.querySelector(".p").value||0;d+=+tr.querySelector(".d").value||0});
+  const f=+$("fund").value||0, due=Math.max(f-p-d,0);
+  $("tf").textContent=": "+money(f);$("tp").textContent=": "+money(p);$("td").textContent=": "+money(d);
+  $("tdue").textContent=": "+money(due);$("tdue").className=due>0?"due":"clear";
+}
+$("sel").onchange=showReseller;
+$("fund").oninput=calc;
+$("invno").oninput=()=>$("vinv").textContent=$("invno").value;
+$("addrow").onclick=()=>{addRow();calc()};
+$("print").onclick=()=>window.print();
+$("add").onclick=()=>{
+  const g=i=>$("n"+i).value.trim();
+  if(!g(1))return;
+  list.push({net:g(1),res:g(2),mob:g(3),em:g(4),ad:g(5)});save();
+  fillSel(list.length-1);showReseller();
+  [1,2,3,4,5].forEach(i=>$("n"+i).value="");
+};
+const d=new Date(),pad=n=>String(n).padStart(2,"0");
+$("invno").value="INV"+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+pad(d.getHours())+pad(d.getMinutes());
+$("vinv").textContent=$("invno").value;
+fillSel();showReseller();
+addRow({type:"DebitFund",paid:0,disc:0,ref:2000,date:"24/10/2026",by:"admin"});
+addRow({type:"DebitFund",paid:2000,disc:0,ref:0,date:"26/10/2026",by:"admin"});
+calc();
+</script>
+</body>
+</html>
